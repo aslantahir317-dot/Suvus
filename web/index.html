@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="tr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#090d1b">
+  <title>SUVUS — AI Agent</title>
+  <style>
+    :root{color-scheme:dark;--bg:#090d1b;--panel:#111a30;--line:#243251;--text:#edf2ff;--muted:#9aa9c7;--accent:#8b7cff}
+    *{box-sizing:border-box}body{margin:0;min-height:100vh;background:radial-gradient(ellipse at 20% 0%,#202653 0,transparent 45%),var(--bg);color:var(--text);font:15px system-ui,-apple-system,Segoe UI,sans-serif;display:grid;place-items:center;padding:18px}
+    .app{width:min(760px,100%);height:min(850px,94vh);min-height:520px;background:#0d1426eF;border:1px solid var(--line);border-radius:24px;display:flex;flex-direction:column;overflow:hidden;box-shadow:0 24px 90px #0008}
+    header{padding:20px 22px;border-bottom:1px solid var(--line);display:flex;align-items:center;gap:13px}.logo{width:42px;height:42px;border-radius:14px;background:linear-gradient(135deg,#8878ff,#4b8bff);display:grid;place-items:center;font-weight:900;font-size:20px}
+    h1{font-size:18px;margin:0}.sub{color:var(--muted);font-size:12px;margin-top:3px}.status{margin-left:auto;color:#91e3bd;font-size:12px}
+    #messages{flex:1;overflow:auto;padding:22px;display:flex;flex-direction:column;gap:14px}.msg{max-width:88%;padding:13px 15px;border:1px solid var(--line);border-radius:17px;line-height:1.5;white-space:pre-wrap;overflow-wrap:anywhere}.bot{align-self:flex-start;background:var(--panel)}.user{align-self:flex-end;background:#282653;border-color:#514a91}
+    .composer{padding:16px;border-top:1px solid var(--line);display:flex;gap:10px;background:#0b1120}.composer input{min-width:0;flex:1;background:#121d34;color:var(--text);border:1px solid var(--line);border-radius:14px;padding:14px;font:inherit;outline:none}.composer input:focus{border-color:var(--accent)}button{border:0;border-radius:14px;padding:0 19px;background:linear-gradient(135deg,#8878ff,#557fff);color:white;font-weight:700;font-size:14px}
+    button:disabled{opacity:.5}.hint{padding:0 18px 12px;color:var(--muted);font-size:11px;text-align:center}
+  </style>
+</head>
+<body>
+  <main class="app">
+    <header><div class="logo">S</div><div><h1>SUVUS</h1><div class="sub">Kişisel yapay zekâ ajanı · İlk sürüm</div></div><div class="status" id="status">● Bağlanıyor</div></header>
+    <section id="messages" aria-live="polite"><div class="msg bot">Merhaba! Ben SUVUS. API sunucusu hazır olduğunda burada sohbet edebiliriz.</div></section>
+    <form class="composer" id="form"><input id="input" autocomplete="off" placeholder="SUVUS'a bir mesaj yaz..." maxlength="8000" required><button id="send" type="submit">Gönder</button></form>
+    <div class="hint">SUVUS v0.1 · Model bağlantısı sunucu ayarlarından yapılır.</div>
+  </main>
+  <script>
+    const messages=document.querySelector("#messages"),form=document.querySelector("#form"),input=document.querySelector("#input"),send=document.querySelector("#send"),statusEl=document.querySelector("#status");
+    function add(text,who){const el=document.createElement("div");el.className="msg "+who;el.textContent=text;messages.appendChild(el);messages.scrollTop=messages.scrollHeight;}
+    fetch("/api/health").then(r=>r.json()).then(d=>statusEl.textContent=d.model_configured?"● Model bağlı":"● API hazır").catch(()=>statusEl.textContent="● Bağlantı yok");
+    form.addEventListener("submit",async e=>{e.preventDefault();const message=input.value.trim();if(!message)return;add(message,"user");input.value="";send.disabled=true;send.textContent="...";
+      try{const r=await fetch("/api/chat",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({message})});const d=await r.json();if(!r.ok)throw new Error(d.detail||"İstek başarısız");add(d.reply,"bot");}
+      catch(err){add("Hata: "+err.message,"bot");}finally{send.disabled=false;send.textContent="Gönder";input.focus();}
+    });
+  </script>
+</body>
+</html>
